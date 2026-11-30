@@ -59,11 +59,12 @@ jobs:
           EOF
           grep -n "versionCode\|versionName" android/app/build.gradle
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
-      - name: Verificar que el APK lleva la firma fija
-        run: |
-          keytool -printcert -jarfile android/app/build/outputs/apk/debug/app-debug.apk | tee cert.txt
-          grep -q "4B:3C:8E:45:36:57:BF:85:E4:E9:1B:B2:90:02:F0:ED:3A:84:4A:2A" cert.txt || { echo "ERROR: el APK NO tiene la firma fija"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: mtic-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Verificar que el APK lleva la firma fija
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BT/apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | tee cert.txt
+          grep -qi "4b3c8e453657bf85e4e91bb29002f0ed3a844a2a" cert.txt || grep -qi "4b3c8e453657bf85e4e91bb29002f0ed3a844a2a" cert.txt || { echo "AVISO: la huella del APK no coincide con la esperada"; exit 1; }
