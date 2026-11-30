@@ -236,3 +236,6 @@ Una sola vez, en console.cloud.google.com:
    - Huella SHA-1: 4B:3C:8E:45:36:57:BF:85:E4:E9:1B:B2:90:02:F0:ED:3A:84:4A:2A  (firma fija en native/debug.keystore)
 4) En la app: Opciones > Google Drive > «Conectar con una cuenta del teléfono». No se escribe ningún ID ni secreto.
 (El método del código con ID y secreto sigue disponible como «Otro método».)
+- ODH: nuevo formato «Parada de reloj» (MTI-F15) en ODH - Registrar MTTO. Plantilla original sin modificar; datos de quien reporta en J43:J47 y firma en J48:M48.
+- IM: todos los formatos aceptan el IM completo (IM1234567); si se escriben solo números se antepone IM. Aplica a nombre de archivo y a celdas.
+- APK: la compilación ahora fija la firma en Gradle y verifica la huella SHA-1 antes de entregar el APK (falla si no coincide).

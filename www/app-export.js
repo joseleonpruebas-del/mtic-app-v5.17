@@ -8,7 +8,7 @@ async function excelPhoto(p){
  return{bytes,w,h,ext:'jpeg'}
 }
 async function exportar(which){const m=$('#msg'),f=job.f,pc=job.mode==='pc',types=which==='both'?['p','c']:[which];
- for(const t of types){if(!F.digits(t==='c'&&pc?f.imc:f.im)){alert('Falta el No. de caso IM'+(pc?(t==='c'?' del correctivo':' del preventivo'):'')+': se usa en el nombre del archivo.');return}}
+ for(const t of types){if(!F.im(t==='c'&&pc?f.imc:f.im)){alert('Falta el No. de caso IM'+(pc?(t==='c'?' del correctivo':' del preventivo'):'')+': se usa en el nombre del archivo.');return}}
  if(!f.fecha){alert('Falta la fecha.');return}
  if(types.includes('r')){const cs=[1,2,3,4].map(n=>job.r['p'+n].cause).filter(v=>v!==''&&v!=null);if(!cs.length){alert('Elige al menos la causa de una parada de reloj.');return}if(new Set(cs).size!==cs.length){alert('Hay dos paradas con la misma causa. La plantilla tiene una sola fila por causa: usa causas distintas.');return}}
  const warn=[];if(!F.coord(f.coord))warn.push('coordenadas');if(!f.sede)warn.push('sede');let sf=0;if(types.includes('p'))sf=F.P_SLOTS.filter((s,i)=>!(PH.p[i]&&PH.p[i].d)&&!naOf({ns:'p',k:String(i),s})).length;
@@ -18,7 +18,7 @@ async function exportar(which){const m=$('#msg'),f=job.f,pc=job.mode==='pc',type
   const image=async p=>{if(!p||!p.d)return null;photoIndex++;m.textContent='Optimizando foto '+photoIndex+' de '+photoTotal+' para el Excel...';const result=await excelPhoto(p);await new Promise(requestAnimationFrame);return result};
   for(const t of types){let spec,fn,tpl;
    if(t==='p'){const ph={};for(let i=0;i<F.P_SLOTS.length;i++){const p=PH.p[i];if(p&&p.d)ph[i]=await image(p);else if(p&&p.na)ph[i]={na:1}}
-    spec=F.prevSpec(Object.assign({},f,{hall:job.p.hall}),job.p.a,job.p.s,Object.assign({},tec,{imc:pc?'IM'+F.digits(f.imc):job.p.imc}),ph,fm,naImg(),f.place);fn=F.prevFile(f);tpl=TPL.prev}
+    spec=F.prevSpec(Object.assign({},f,{hall:job.p.hall}),job.p.a,job.p.s,Object.assign({},tec,{imc:pc?F.im(f.imc):job.p.imc}),ph,fm,naImg(),f.place);fn=F.prevFile(f);tpl=TPL.prev}
    else if(t==='c'){const ph={};for(const s of F.C_SLOTS){let p=PH.c[s.k];if(!(p&&(p.d||p.na))&&pc&&MAP[s.k]!==undefined)p=PH.p[MAP[s.k]];if(p&&p.d)ph[s.k]=await image(p);else if(p&&p.na)ph[s.k]={na:1}}
     const fc2=Object.assign({},f,job.c,{im:pc?f.imc:f.im});spec=F.corrSpec(fc2,job.c.q,job.c.sr,tec,ph,fm,naImg(),f.place);fn=F.corrFile(fc2);tpl=TPL.corr}
    else{const ph={};for(const s of F.R_SLOTS){const p=PH.r[s.k];if(p&&p.d)ph[s.k]=await image(p);else if(p&&p.na)ph[s.k]={na:1}}spec=F.parSpec(f,job.r,tec,ph,fm,naImg(),f.place);fn=F.parFile(f);tpl=TPL.par}

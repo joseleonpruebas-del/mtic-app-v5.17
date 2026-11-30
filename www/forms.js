@@ -4,6 +4,7 @@ const FIX={contrato:'1042 de 2020',contratista:'COMCEL SA'}; // fijos, tal cual 
 const nm=v=>{v=String(v==null?'':v).trim();return /^\d{1,15}$/.test(v)?+v:v};
 const dmy=s=>{const p=(s||'').split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:''};
 const digits=s=>String(s||'').replace(/\D/g,'');
+const imf=s=>{let v=String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!v)return '';if(/^\d+$/.test(v))v='IM'+v;return v};
 const clean=s=>String(s||'').replace(/[\\/:*?"<>|]/g,'').trim();
 const coord=s=>{s=s||'';const m=s.match(/-?\d+(\.\d+)?/g);if(!m||m.length<2)return null;let a=+m[0],o=+m[1];if(/S/i.test(s)&&a>0)a=-a;if(/[WO]/i.test(s)&&o>0)o=-o;return isNaN(a)||isNaN(o)?null:[a,o]};
 
@@ -20,13 +21,13 @@ const P_SLOTS=(()=>{const s=[],T=[['B','G'],['H','M'],['N','S']];
  [['BLOQUEO DE PÁGINAS 1','9','B','G',1],['BLOQUEO DE PÁGINAS 2','9','H','M',1],['KIT SATELITAL (SI APLICA)','10.1','N','S',0]].forEach(x=>s.push({l:x[0],r:rg(x[2],152,x[3],167),a:x[1],shot:x[4]}));
  s.push({l:'ACERCAMIENTO COMUNIDAD',r:'B169:G184',a:null,shot:0});return s})();
 
-function prevFile(f){return 'Notificación_de_mantenimiento_Preventivo_del_Contratista_IDBen_'+clean(f.idben)+'-IM'+digits(f.im)+'-'+(dmy(f.fecha).replace(/\//g,''))+'.xlsx'}
+function prevFile(f){return 'Notificación_de_mantenimiento_Preventivo_del_Contratista_IDBen_'+clean(f.idben)+'-'+imf(f.im)+'-'+(dmy(f.fecha).replace(/\//g,''))+'.xlsx'}
 
 const CEN={h:'center'};
 const GEN=['B15','F15','K15','N15','B17','D17','F17','K17','N17','B19'];
 function prevSpec(f,a,sr,tec,ph,firma,na,place){
   const S='ACTA DE MANTENIMIENTO',C=[],I=[],cm=place==='cell',c=(ref,val,sheet,st)=>C.push({sheet:sheet||S,ref,val,st});
-  c('B10','No. DE CASO IM: '+digits(f.im));c('G10',dmy(f.fecha));
+  c('B10','No. DE CASO IM: '+imf(f.im));c('G10',dmy(f.fecha));
   c('B15',f.depto||'',0,CEN);c('F15',f.mpio||'',0,CEN);c('K15',f.cpob||'',0,CEN);c('N15',f.sede||'',0,CEN);
   c('B17',nm(f.idben),0,CEN);c('D17',nm(f.idmin),0,CEN);c('F17',f.resp||'',0,CEN);c('K17',digits(f.cedr)||'',0,CEN);c('N17',digits(f.telr)||'',0,CEN);c('B19',f.mailr||'',0,CEN);
   P_ACT.forEach((x,i)=>{const v=a[x[0]]||'',r=22+i;c('K'+r,v==='SI'?'X':'');c('M'+r,v==='NO'?'X':'');c('O'+r,v==='N/A'?'X':'')});
@@ -59,12 +60,12 @@ const C_SLOTS=(()=>{const s=[];
 C_SLOTS[0].r='B13:F27';
 ['p4','p5','p9','p12','p13','p14','p15','p16','p17'].forEach(k=>{const x=C_SLOTS.find(y=>y.k===k);if(x){x.only=1;x.shot=1}});
 
-function corrFile(f){return 'IDBen_'+clean(f.idben)+'-IM'+digits(f.im)+'-'+(f.fecha||'')+'_Notificación_de_mantenimiento_Correctivo_del_Contratista.xlsx'}
+function corrFile(f){return 'IDBen_'+clean(f.idben)+'-'+imf(f.im)+'-'+(f.fecha||'')+'_Notificación_de_mantenimiento_Correctivo_del_Contratista.xlsx'}
 const LEF={h:'left'};
 function corrSpec(f,q,sr,tec,ph,firma,na,place){
   const S='ACTA ACTIVIDADES',C=[],I=[],cm=place==='cell',c=(ref,val,sheet,st)=>C.push({sheet:sheet||S,ref,val,st});
   const serialSap=i=>sr['i'+i]||'';
-  c('C9','IM'+digits(f.im));c('H9',dmy(f.fecha));
+  c('C9',imf(f.im));c('H9',dmy(f.fecha));
   c('B14',f.depto||'');c('F14',f.mpio||'');c('K14',f.cpob||'');c('N14',f.sede||'');
   c('B16',nm(f.idben));c('F16',f.resp||'');c('K16',digits(f.cedr)||'');c('N16',digits(f.telr)||'');c('B18',f.mailr||'');
   EQ.forEach((e,i)=>{const r=21+i,a=q['r'+i],b=q['i'+i];c('K'+r,a?+a:'');c('N'+r,b?+b:'')});
@@ -86,10 +87,10 @@ function corrSpec(f,q,sr,tec,ph,firma,na,place){
 const R_CAUSES=['Fuerza Mayor - Vandalismo','Fuerza Mayor - Robo','Fuerza Mayor - Terrorismo','Fuerza Mayor - Orden Público','Fuerza Mayor - Paros Cívicos','Fuerza Mayor - Desastres','Fuerza Mayor - Descargas Atmosfericas','Fuerza Mayor - CD Energía Alternativa','Caso Fortuito - Centro Digital Temporizado','Caso Fortuito - Fibra Daños Animales y/o Humanos','Caso Fortuito - Manipulación elementos por Terceros','Atribuible Terceros - Falla Energia Electrica en CD','Atribuible Terceros - Falla Infraestructura fisica CD','Atribuible Terceros - Falla Energia Comercial Zona','Atribuible Terceros - Imposibilidad accesos BTS (Terceros, Bases Militares)','Atribuible Terceros - Imposibilidad accesos al CD','Atribuible Terceros - Imposibilidad programar actividad','Continuidad Servicio - Trabajo Programado'];
 const R_SLOTS=(()=>{const s=[],rows=[12,29,46,63],C=[['B','F'],['G','K'],['L','P']];
  rows.forEach((r0,n)=>C.forEach((c,i)=>s.push({k:'r'+(n+1)+'abc'[i],sh:'r',sec:'Parada de reloj '+(n+1),l:'PARADA DE RELOJ '+(n+1)+' - FOTO '+(i+1),r:c[0]+r0+':'+c[1]+(r0+15),shot:0,ask:1})));return s})();
-function parFile(f){return 'IDBen_'+clean(f.idben)+'-IM'+digits(f.im)+'-'+(f.fecha||'')+'_Paradas_de_Reloj.xlsx'}
+function parFile(f){return 'IDBen_'+clean(f.idben)+'-'+imf(f.im)+'-'+(f.fecha||'')+'_Paradas_de_Reloj.xlsx'}
 function parSpec(f,r,tec,ph,firma,na,place){
   const S='ACTA DE INSTALACIÓN',PF='REGISTRO FOTOGRÁFICO',C=[],I=[],K=[],cm=place==='cell',c=(ref,val,sheet,st)=>C.push({sheet:sheet||S,ref,val,st});
-  c('C2','Formato Paradas de Reloj IDBen_'+clean(f.idben)+'-IM'+digits(f.im)+'-'+(f.fecha||''));c('C9','N° DE CASO : IM'+digits(f.im));c('H9','FECHA: '+dmy(f.fecha));
+  c('C2','Formato Paradas de Reloj IDBen_'+clean(f.idben)+'-'+imf(f.im)+'-'+(f.fecha||''));c('C9','N° DE CASO : '+imf(f.im));c('H9','FECHA: '+dmy(f.fecha));
   c('C14',nm(f.idben));c('E14',nm(f.idmin));c('G14',f.cpob||'');c('I14',f.sede||'');c('L14',f.depto||'');c('O14',f.mpio||'');
   [1,2,3,4].forEach(n=>{const p=r['p'+n]||{};
     if(p.cause!==''&&p.cause!=null&&!isNaN(+p.cause)){const row=17+ +p.cause;c('G'+row,dmy(p.fi));c('I'+row,p.hi||'');c('K'+row,dmy(p.ff));c('M'+row,p.hf||'');K.push({sheet:S,row,n})}
@@ -100,5 +101,5 @@ function parSpec(f,r,tec,ph,firma,na,place){
   R_SLOTS.forEach(s=>{const p=ph[s.k];if(p&&(p.bytes||p.base64))I.push({sheet:PF,range:s.r,ext:'jpeg',...p,cell:cm});else if(p&&p.na&&na)I.push({sheet:PF,range:s.r,...na,cell:cm})});
   etq(C,f);return{cells:C,images:I,checks:K};
 }
-g.FORMS={FIX,P_ACT,P_SER,P_SLOTS,C_SLOTS,C_SAP_CELLS,R_CAUSES,R_SLOTS,prevFile,prevSpec,corrFile,corrSpec,parFile,parSpec,coord,digits,dmy};
+g.FORMS={FIX,P_ACT,P_SER,P_SLOTS,C_SLOTS,C_SAP_CELLS,R_CAUSES,R_SLOTS,prevFile,prevSpec,corrFile,corrSpec,parFile,parSpec,coord,digits,im:imf,dmy};
 })(typeof window!=='undefined'?window:globalThis);

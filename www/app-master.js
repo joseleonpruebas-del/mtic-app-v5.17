@@ -415,7 +415,7 @@ async function crGo(){
  if(e){j.f.mpio=e[0];j.f.depto=e[1];j.f.cpob=e[2];j.f.sede=e[3];j.f.idmin=e[4]}
  if(C.mode==='o'&&!SEED_ODH[ib]&&job.f.sede)j.f.sede=job.f.sede;
  if(C.mode==='c'&&!e&&job.f.sede)j.f.sede=job.f.sede;
- if(d.im)j.f.im=d.im.replace(/\D/g,'');if(d.fecha)j.f.fecha=d.fecha;
+ if(d.im)j.f.im=d.im;if(d.fecha)j.f.fecha=d.fecha;
  j.f.resp=d.resp;j.f.cedr=d.cedr;j.f.telr=d.telr;j.f.mailr=d.mailr;
  if(d.coord){j.f.coord=d.coord;j.f.coordAuto=false}
  const T=C.mode==='o'?j.o:j.c;

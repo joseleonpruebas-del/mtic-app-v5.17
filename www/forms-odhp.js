@@ -1,6 +1,6 @@
 /* Formato ODH preventivo: MTI-F09 (Notificación de mantenimiento preventivo del contratista). Separado del 7K y del correctivo ODH. */
 (function(g){
-const F=g.FORMS,digits=F.digits,dmy=F.dmy;
+const F=g.FORMS,digits=F.digits,imf=F.im,dmy=F.dmy;
 const nm=v=>{v=String(v==null?'':v).trim();return /^\d{1,15}$/.test(v)?+v:v};
 const clean=s=>String(s||'').replace(/[\\/:*?"<>|]/g,'').trim();
 // [numeral, descripción] (filas 21 a 40 de la hoja ACTA DE MANTENIMIENTO; solo SI / NO)
@@ -9,11 +9,11 @@ const OPS=['AP INTERIOR','AP EXTERIOR 1','AP EXTERIOR 2','UPS','Batería','Route
 // [etiqueta, rango, solo captura, actividad]
 const WP=[['EQUIPOS WIFI INTERIOR','B14:G30',0,'1.1'],['EQUIPOS WIFI EXTERIOR 1 (AP 1)','H14:M30',0,'1.2'],['EQUIPOS WIFI EXTERIOR 2 (AP2)','N14:S30',0,'1.3'],['RACK METALICO','B32:G48',0,'2.1'],['UPS','H32:M48',0,'2.2'],['BATERIA','N32:S48',0,'2.3'],['ODF EN RACK','B50:G66',0,'3.2'],['SEÑALÉTICA INTERIOR','H50:M66',0,'4.1'],['SEÑALÉTICA EXTERIOR','N50:S66',0,'4.2'],['MEDICIÓN ELÉCTRICA 1','B68:G84',0,'5'],['MEDICIÓN ELÉCTRICA 2','H68:M84',0,'5'],['MEDICIÓN ELÉCTRICA - RESISTENCIA SPT','N68:S84',0,'5'],['PRINT DE SERVIDOR CON EVENTO CREADO A UPS','B86:G102',1,'6'],['NAVEGACIÓN AP INDOOR','H86:M102',1,null],['NAVEGACIÓN AP OUTDOOR','N86:S102',1,null],['PRUEBA DE VELOCIDAD','B104:S113',1,'7'],['CONECTIVIDAD PORTAL CAUTIVO','B115:G132',1,'8'],['BLOQUEO DE PÁGINAS 1','H115:M132',1,'9'],['BLOQUEO DE PÁGINAS 2','N115:S132',1,'9'],['ACERCAMIENTO COMUNIDAD','B134:G151',0,null]];
 const W_SLOTS=WP.map((x,i)=>({k:'w'+i,sec:'Registro fotográfico del preventivo',l:x[0],r:x[1],only:x[2],a:x[3]}));
-function odhpFile(f){return 'ODH_Notificación_de_mantenimiento_Preventivo_del_Contratista_IDBen_'+clean(f.idben)+'-IM'+digits(f.im)+'-'+dmy(f.fecha).replace(/\//g,'')+'.xlsx'}
+function odhpFile(f){return 'ODH_Notificación_de_mantenimiento_Preventivo_del_Contratista_IDBen_'+clean(f.idben)+'-'+imf(f.im)+'-'+dmy(f.fecha).replace(/\//g,'')+'.xlsx'}
 function odhpSpec(f,p,tec,ph,firma,na,place){
   const S='ACTA DE MANTENIMIENTO',C=[],I=[],cm=place==='cell',c=(ref,val,st)=>C.push({sheet:S,ref,val,st});
   const SH1={shrink:1};
-  c('C11','IM'+digits(f.im));c('I11',dmy(f.fecha));
+  c('C11',imf(f.im));c('I11',dmy(f.fecha));
   c('B14',nm(f.res));
   c('B16',nm(f.idben));c('D16',f.claro||'');c('F16',nm(f.daneI));c('H16',f.nomI||'',SH1);c('K16',nm(f.daneS));c('M16',f.sede||'',SH1);
   c('B18',f.resp||'',SH1);c('F18',digits(f.cedr));c('H18',digits(f.telr));c('K18',f.mailr||'',SH1);

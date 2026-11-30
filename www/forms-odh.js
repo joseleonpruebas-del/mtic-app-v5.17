@@ -1,6 +1,6 @@
 /* Formato ODH: correctivo MTI-F08. Separado del formato 7K (forms.js no se modifica). */
 (function(g){
-const F=g.FORMS,digits=F.digits,dmy=F.dmy;
+const F=g.FORMS,digits=F.digits,imf=F.im,dmy=F.dmy;
 const nm=v=>{v=String(v==null?'':v).trim();return /^\d{1,15}$/.test(v)?+v:v};
 const clean=s=>String(s||'').replace(/[\\/:*?"<>|]/g,'').trim();
 const SH={p:'REG FOTOG PRUEBAS NECESARIAS',a:'REGISTRO FOTOGRÁFICO ANTES',d:'REGISTRO FOTOGRÁFICO DESPÚES'};
@@ -15,11 +15,11 @@ SA.forEach((x,i)=>O_SLOTS.push({k:'oas'+i,sh:'a',sec:'Repuestos a retirar (foto 
 [[48,63],[65,80],[82,97],[99,114]].forEach((r,ri)=>COLS.forEach((c,i)=>O_SLOTS.push({k:'oag'+(ri*3+i),sh:'a',sec:'Diagnóstico objeto de la visita (antes)',l:'DIAGNÓSTICO #'+(ri*3+i+1),r:c[0]+r[0]+':'+c[1]+r[1],ask:1})));
 SD.forEach((x,i)=>O_SLOTS.push({k:'ods'+i,sh:'d',sec:'Repuestos instalados (foto del serial)',l:'SERIAL DEL REPUESTO INSTALADO #'+(i+1),r:x[0],sapCell:x[1],idx:i}));
 [[49,64],[66,81],[83,98],[100,115]].forEach((r,ri)=>COLS.forEach((c,i)=>O_SLOTS.push({k:'odg'+(ri*3+i),sh:'d',sec:'Diagnóstico objeto de la visita (después)',l:'DIAGNÓSTICO #'+(ri*3+i+1),r:c[0]+r[0]+':'+c[1]+r[1],ask:1})));
-function odhFile(f){const d=(f.fecha||'').split('-');return 'IDBen_'+clean(f.idben)+'-IM'+digits(f.im)+'-'+(d.length===3?d[2]+'-'+d[1]+'-'+d[0]:'')+'_Notificación_de_mantenimiento_Correctivo_del_Contratista.xlsx'}
+function odhFile(f){const d=(f.fecha||'').split('-');return 'IDBen_'+clean(f.idben)+'-'+imf(f.im)+'-'+(d.length===3?d[2]+'-'+d[1]+'-'+d[0]:'')+'_Notificación_de_mantenimiento_Correctivo_del_Contratista.xlsx'}
 function odhSpec(f,o,tec,ph,firma,na,place){
   const S='ACTA ACTIVIDADES',C=[],I=[],cm=place==='cell',c=(ref,val,sheet,st,nf)=>C.push({sheet:sheet||S,ref,val,st,noFormula:nf});
   const EQ2=g.EQ_ODH,desc=sap=>{const e=EQ2.find(x=>x[0]===String(sap));return e?e[1]:''};
-  c('C11','IM'+digits(f.im));c('H11',dmy(f.fecha));
+  c('C11',imf(f.im));c('H11',dmy(f.fecha));
   c('B14',nm(f.res));
   const SH1={shrink:1};
   c('B16',nm(f.idben));c('D16',f.claro||'');c('F16',nm(f.daneI));c('H16',f.nomI||'',null,SH1);c('K16',nm(f.daneS));c('N16',f.sede||'',null,SH1);
