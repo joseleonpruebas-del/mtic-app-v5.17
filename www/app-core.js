@@ -58,7 +58,7 @@ function migrateWorkIndex(){
 }
 migrateWorkIndex();
 const freshJob=(ib,mode,id=newWorkId())=>apFillJob({ib,id,mode,xl:[],f:{fecha:today(),idben:ib,coordAuto:true,place:'float'},p:{a:{},s:{},hall:'',imc:'N/A'},c:{q:{},sr:{},sap:{},hall:''},r:{p1:{},p2:{},p3:{},p4:{},obs:''}});
-function apFillJob(j){if(typeof apPrevFill==='function')apPrevFill(j);return j}
+function apFillJob(j){if(typeof apPrevFill==='function')apPrevFill(j);if(typeof respApply==='function')respApply(j);return j}
 const sv=()=>{if(!job)return;LS.s(workKey(job.ib,job.id),job);const f=job.f,site=Object.assign({xl:[],works:[]},JI[job.ib]);site.ib=job.ib;site.sede=f.sede||site.sede||'';site.mpio=f.mpio||site.mpio||'';site.mode=job.mode;site.ts=Date.now();site.works=site.works||[];const meta=Object.assign({},site.works.find(w=>w.id===job.id),{id:job.id,mode:job.mode,sede:site.sede,mpio:site.mpio,ts:site.ts,xl:(job.xl||[]).map(x=>x.id)});site.works=site.works.filter(w=>w.id!==job.id).concat(meta);JI[job.ib]=site;LS.s('mtic_jobs',JI);LS.s('mtic_tec',tec)};
 const gp=p=>p.split('/').reduce((o,k)=>o==null?o:o[k],job);
 const sp=(p,v)=>{const a=p.split('/'),l=a.pop();a.reduce((o,k)=>o[k]=o[k]||{},job)[l]=v};

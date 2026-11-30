@@ -76,6 +76,20 @@ public class DrivePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void version(PluginCall call) {
+        JSObject o = new JSObject();
+        try {
+            android.content.pm.PackageInfo info = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+            o.put("name", info.versionName == null ? "" : info.versionName);
+            o.put("code", info.versionCode);
+        } catch (Exception e) {
+            o.put("name", "");
+            o.put("code", 0);
+        }
+        call.resolve(o);
+    }
+
+    @PluginMethod
     public void token(PluginCall call) {
         String email = call.getString("account");
         if (email == null || email.isEmpty()) {

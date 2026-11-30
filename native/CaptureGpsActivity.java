@@ -70,12 +70,21 @@ import java.util.concurrent.Executors;
 public class CaptureGpsActivity extends AppCompatActivity {
 
     private static final int REQ_PERMS = 77;
-    private static final long MAX_FIX_AGE_MS = 15000L;
+    private static final long MAX_FIX_AGE_MS = 5000L;
 
     private PreviewView previewView;
     private TextView tvGps;
     private Button btnCapture;
     private Button btnLow;
+    private TextView tvMark;
+    private final android.os.Handler ticker = new android.os.Handler(Looper.getMainLooper());
+    private final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            refreshUi();
+            ticker.postDelayed(this, 1000L);
+        }
+    };
     private ImageCapture imageCapture;
 
     private String line1 = "";
@@ -134,6 +143,17 @@ public class CaptureGpsActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
         lpTop.setMargins(dp(12), dp(12), dp(12), 0);
         root.addView(tvGps, lpTop);
+
+        tvMark = new TextView(this);
+        tvMark.setTextColor(Color.WHITE);
+        tvMark.setTextSize(14f);
+        tvMark.setTypeface(Typeface.DEFAULT_BOLD);
+        tvMark.setGravity(Gravity.RIGHT);
+        tvMark.setShadowLayer(4f, 0f, 0f, Color.BLACK);
+        FrameLayout.LayoutParams lpMark = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        lpMark.setMargins(dp(12), 0, dp(12), dp(170));
+        root.addView(tvMark, lpMark);
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.VERTICAL);
@@ -252,6 +272,7 @@ public class CaptureGpsActivity extends AppCompatActivity {
                 fused = LocationServices.getFusedLocationProviderClient(this);
                 LocationRequest req = new LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1000L)
                         .setMinUpdateIntervalMillis(500L)
+                        .setWaitForAccurateLocation(false)
                         .build();
                 fusedCb = new LocationCallback() {
                     @Override
@@ -261,34 +282,43 @@ public class CaptureGpsActivity extends AppCompatActivity {
                     }
                 };
                 fused.requestLocationUpdates(req, fusedCb, Looper.getMainLooper());
-            } else {
-                lm = (LocationManager) getSystemService(LOCATION_SERVICE);
-                lmListener = new LocationListener() {
-                    @Override
-                    public void onLocationChanged(@NonNull Location l) {
-                        onFix(l);
-                    }
-
-                    @Override
-                    public void onProviderEnabled(@NonNull String provider) {
-                    }
-
-                    @Override
-                    public void onProviderDisabled(@NonNull String provider) {
-                    }
-
-                    @Override
-                    public void onStatusChanged(String provider, int status, Bundle extras) {
-                    }
-                };
-                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, lmListener, Looper.getMainLooper());
             }
         } catch (SecurityException | IllegalArgumentException e) {
             tvGps.setText("No se pudo iniciar el GPS: " + e.getMessage());
         }
+        try {
+            // GPS puro, en paralelo al proveedor combinado
+            lm = (LocationManager) getSystemService(LOCATION_SERVICE);
+            lmListener = new LocationListener() {
+                @Override
+                public void onLocationChanged(@NonNull Location l) {
+                    onFix(l);
+                }
+
+                @Override
+                public void onProviderEnabled(@NonNull String provider) {
+                }
+
+                @Override
+                public void onProviderDisabled(@NonNull String provider) {
+                }
+
+                @Override
+                public void onStatusChanged(String provider, int status, Bundle extras) {
+                }
+            };
+            if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, lmListener, Looper.getMainLooper());
+            }
+        } catch (SecurityException | IllegalArgumentException e) {
+            if (fusedCb == null) tvGps.setText("No se pudo iniciar el GPS: " + e.getMessage());
+        }
+        ticker.removeCallbacks(tick);
+        ticker.post(tick);
     }
 
     private void stopLocation() {
+        ticker.removeCallbacks(tick);
         if (fused != null && fusedCb != null) {
             fused.removeLocationUpdates(fusedCb);
         }
@@ -301,33 +331,109 @@ public class CaptureGpsActivity extends AppCompatActivity {
         lmListener = null;
     }
 
+    private long fixAgeMs(Location l) {
+        return Math.max(0L, (android.os.SystemClock.elapsedRealtimeNanos() - l.getElapsedRealtimeNanos()) / 1000000L);
+    }
+
+    /** Acepta solo ubicaciones recientes y conserva la mas reciente/precisa entre proveedores. */
     private void onFix(Location l) {
+        if (fixAgeMs(l) > MAX_FIX_AGE_MS) return;
+        if (last != null) {
+            long dt = (l.getElapsedRealtimeNanos() - last.getElapsedRealtimeNanos()) / 1000000L;
+            boolean older = dt < 0;
+            boolean muchWorse = l.getAccuracy() > last.getAccuracy() * 1.5f + 3f && fixAgeMs(last) < 3000L;
+            if (older || muchWorse) return;
+        }
         last = l;
-        lastFixAt = System.currentTimeMillis();
-        boolean good = l.getAccuracy() <= minAcc;
-        tvGps.setText(String.format(Locale.US, "GPS: %.6f, %.6f   precisi\u00f3n \u00b1%.0f m%s",
-                l.getLatitude(), l.getLongitude(), l.getAccuracy(), good ? "" : "  (mejorando...)"));
-        if (!busy) {
+        lastFixAt = System.currentTimeMillis() - fixAgeMs(l);
+        refreshUi();
+    }
+
+    private boolean fresh() {
+        return last != null && System.currentTimeMillis() - lastFixAt <= MAX_FIX_AGE_MS;
+    }
+
+    /** Refresca textos, marca de agua en vivo y estado de los botones (cada fix y cada segundo). */
+    private void refreshUi() {
+        if (tvGps == null) return;
+        boolean ok = fresh();
+        boolean good = ok && last.getAccuracy() <= minAcc;
+        if (last == null) {
+            tvGps.setText("Buscando se\u00f1al GPS...");
+            tvMark.setText(line1 + "\n" + new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.US).format(new Date()));
+        } else if (!ok) {
+            tvGps.setText("Ubicaci\u00f3n desactualizada. Esperando nueva se\u00f1al GPS...");
+            tvMark.setText(line1 + "\nSin ubicaci\u00f3n reciente\n" + new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.US).format(new Date()));
+        } else {
+            tvGps.setText(String.format(Locale.US, "GPS: %.6f, %.6f   precisi\u00f3n \u00b1%.0f m%s",
+                    last.getLatitude(), last.getLongitude(), last.getAccuracy(), good ? "" : "  (mejorando...)"));
+            tvMark.setText(line1 + "\n"
+                    + String.format(Locale.US, "%.6f, %.6f", last.getLatitude(), last.getLongitude()) + "\n"
+                    + String.format(Locale.US, "Precisi\u00f3n \u00b1%.0f m", last.getAccuracy()) + "\n"
+                    + new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.US).format(new Date()));
+        }
+        if (!busy && btnCapture != null) {
             btnCapture.setEnabled(good);
-            btnCapture.setText(good ? "Capturar" : "Esperando precisi\u00f3n \u00b1" + Math.round(minAcc) + " m");
-            btnLow.setVisibility(good ? View.GONE : View.VISIBLE);
+            btnCapture.setText(!ok ? "Esperando GPS..." : good ? "Capturar" : "Esperando precisi\u00f3n \u00b1" + Math.round(minAcc) + " m");
+            btnLow.setVisibility(ok && !good ? View.VISIBLE : View.GONE);
         }
     }
 
     private void setBusy(boolean b) {
         busy = b;
-        btnCapture.setEnabled(!b && last != null && last.getAccuracy() <= minAcc);
+        btnCapture.setEnabled(!b && fresh() && last.getAccuracy() <= minAcc);
         btnLow.setEnabled(!b);
         if (b) btnCapture.setText("Procesando...");
     }
 
     private void capture() {
         if (busy || imageCapture == null) return;
-        if (last == null || System.currentTimeMillis() - lastFixAt > MAX_FIX_AGE_MS) {
+        if (!fresh()) {
             Toast.makeText(this, "La ubicaci\u00f3n no est\u00e1 actualizada. Espera un momento.", Toast.LENGTH_SHORT).show();
             return;
         }
         setBusy(true);
+        if (fused != null && hasFineLocation()) {
+            // Pide una ubicacion nueva al momento de capturar (maximo 2,5 s)
+            final boolean[] done = {false};
+            final com.google.android.gms.tasks.CancellationTokenSource cts = new com.google.android.gms.tasks.CancellationTokenSource();
+            final Runnable go = () -> {
+                if (done[0]) return;
+                done[0] = true;
+                cts.cancel();
+                if (!fresh()) {
+                    setBusy(false);
+                    Toast.makeText(this, "La ubicaci\u00f3n no est\u00e1 actualizada. Espera un momento.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                shoot();
+            };
+            ticker.postDelayed(go, 2500L);
+            try {
+                fused.getCurrentLocation(new com.google.android.gms.location.CurrentLocationRequest.Builder()
+                        .setPriority(Priority.PRIORITY_HIGH_ACCURACY)
+                        .setMaxUpdateAgeMillis(0L)
+                        .setDurationMillis(2500L)
+                        .build(), cts.getToken())
+                        .addOnSuccessListener(l -> {
+                            if (l != null && !done[0]) onFix(l);
+                            ticker.removeCallbacks(go);
+                            go.run();
+                        })
+                        .addOnFailureListener(e -> {
+                            ticker.removeCallbacks(go);
+                            go.run();
+                        });
+            } catch (SecurityException e) {
+                ticker.removeCallbacks(go);
+                go.run();
+            }
+        } else {
+            shoot();
+        }
+    }
+
+    private void shoot() {
         final long captureTime = System.currentTimeMillis();
         final Location loc = new Location(last);
         final File raw = new File(getCacheDir(), "raw_" + captureTime + ".jpg");

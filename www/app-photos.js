@@ -10,7 +10,7 @@ const naOf=x=>{const p=PH[x.ns][x.k];return !!((p&&p.na)||(x.ns==='p'&&!(p&&p.d)
 async function photoPos(){
  let pos=fixv&&Date.now()-fixv.t<8000?fixv:null;
  if(!pos){try{pos=await getPos()}catch(e){gpsLabel(e&&e.message||'No se pudo obtener la ubicación')}}
- if(!pos&&fixv&&Date.now()-fixv.t<30000)pos=fixv;
+ if(!pos&&fixv&&Date.now()-fixv.t<10000)pos=fixv;
  if(pos)fixv=pos;
  return pos||null
 }

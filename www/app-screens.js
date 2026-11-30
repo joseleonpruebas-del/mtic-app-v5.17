@@ -104,7 +104,7 @@ async function startJob(ib,mode){
  let previous=null;for(const w of (site&&site.works||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0))){previous=LS.g(workKey(ib,w.id));if(previous)break}if(!previous)previous=LS.g('mtic_job_'+ib);
  const keep=['depto','mpio','cpob','sede','idmin','resp','cedr','telr','mailr','coord'];
  if(previous&&previous.f)keep.forEach(k=>{if(previous.f[k])j.f[k]=previous.f[k]});
- job=j;PH={w:{},p:{},c:{},r:{}};sv();gpsOn();screen();autoCoord()
+ job=j;PH={w:{},p:{},c:{},r:{}};sv();fixv=null;gpsOn();screen();autoCoord()
 }
 async function openJob(ib,mode,id){
  let j=id?LS.g(workKey(ib,id)):null;

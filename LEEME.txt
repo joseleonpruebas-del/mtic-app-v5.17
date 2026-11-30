@@ -239,3 +239,16 @@ Una sola vez, en console.cloud.google.com:
 - ODH: nuevo formato «Parada de reloj» (MTI-F15) en ODH - Registrar MTTO. Plantilla original sin modificar; datos de quien reporta en J43:J47 y firma en J48:M48.
 - IM: todos los formatos aceptan el IM completo (IM1234567); si se escriben solo números se antepone IM. Aplica a nombre de archivo y a celdas.
 - APK: la compilación ahora fija la firma en Gradle y verifica la huella SHA-1 antes de entregar el APK (falla si no coincide).
+
+=== v5.21 ===
+- Antes de exportar: aviso si el IM no tiene la forma IM1234567 y revisión de fechas (informe lejano o futuro; parada de reloj con fin anterior al inicio o sin fechas/horas).
+- El responsable de la IE (nombre, cédula, teléfono, correo) se recuerda por IB y se llena solo en trabajos nuevos de todos los formatos, incluido AMRTX.
+- «Resumen del día» en el inicio: sitios, archivos exportados y seriales de una fecha; se comparte por WhatsApp o se copia.
+- La versión se ve en el inicio y en Opciones (Acerca de la app).
+
+=== v5.22 ===
+GPS en tiempo real (cambio de sitio / interiores):
+- Camara nativa: usa a la vez el proveedor combinado y el GPS puro, se queda con la ubicacion mas reciente/precisa,
+  descarta ubicaciones con mas de 5 s, pide una ubicacion nueva al capturar (max. 2,5 s) y bloquea el boton si la ubicacion esta vieja.
+- Marca de agua en vivo sobre la camara (IB - sede, coordenadas, precision y hora, actualizada cada segundo).
+- App: al abrir un trabajo se reinicia la ultima ubicacion; con la camara nativa se consulta cada 4 s y la coordenada automatica se actualiza.

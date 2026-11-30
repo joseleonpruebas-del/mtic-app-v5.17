@@ -91,6 +91,19 @@ async function serialWarn(){
    else if(/\s/.test(r.serial)||r.serial.length<6)W.push('El serial «'+r.serial+'» parece incompleto o con espacios')})}catch(e){}
  return W}
 const PV={res:null};
+// IM con la forma IM + 7 números, y revisión de fechas
+function imWarn(){const W=[],f=job.f||{};let L=[];
+ if(job.m){try{const v=job.m.a['r'+MCUR.model.imRow];if(v)L.push(['IM',v])}catch(e){}}
+ else{if(f.im)L.push([['pc','opc'].includes(job.mode)?'IM del preventivo':'IM',f.im]);if(['pc','opc'].includes(job.mode)&&f.imc)L.push(['IM del correctivo',f.imc])}
+ L.forEach(([n,v])=>{const x=F.im(v);if(!/^IM\d{7}$/.test(x))W.push(n+' «'+v+'» no tiene la forma IM1234567 (IM y 7 números). Así quedaría en el nombre del archivo: '+(x||'vacío'))});return W}
+function dateWarn(){const W=[],f=job.f||{},hoy=today();let fe=f.fecha;
+ if(job.m){try{fe=job.m.a['r'+MCUR.model.dateRow]||fe}catch(e){}}
+ const dd=(a,b)=>Math.round((new Date(a+'T00:00:00')-new Date(b+'T00:00:00'))/864e5);
+ if(fe&&/^\d{4}-\d{2}-\d{2}$/.test(fe)){const d=dd(fe,hoy);if(d>0)W.push('La fecha del informe ('+fe+') es posterior a hoy.');else if(d<-7)W.push('La fecha del informe ('+fe+') es de hace '+(-d)+' días.')}
+ if(['r','or'].includes(job.mode)&&job.r)[1,2,3,4].forEach(n=>{const p=job.r['p'+n]||{};if(p.cause===''||p.cause==null)return;
+  if(!p.fi||!p.ff||!p.hi||!p.hf){W.push('Parada '+n+': faltan fechas u horas.');return}
+  if(p.ff<p.fi||(p.ff===p.fi&&p.hf<p.hi))W.push('Parada '+n+': la fecha y hora fin son anteriores a las iniciales.')});
+ return W}
 function pvSummary(){const f=job.f||{};const L=[];L.push(['IB / Sede',job.ib+' · '+(f.sede||'—')]);
  if(job.m){const md=MCUR&&MCUR.model;if(md&&md.dateRow)L.push(['Fecha',(job.m.a['r'+md.dateRow])||'—'])}
  else{L.push(['Fecha',f.fecha||'—']);L.push(['Caso IM',f.im||'—']);if(['pc','opc'].includes(job.mode))L.push(['Caso IM correctivo',f.imc||'—']);L.push(['Coordenadas',f.coord||'—']);
@@ -99,7 +112,7 @@ function pvSummary(){const f=job.f||{};const L=[];L.push(['IB / Sede',job.ib+' �
   try{const G=groups();let t=0,h=0;G.forEach(g=>g.x.forEach(x=>{t++;const p=(PH[x.ns]||{})[x.k];if(p&&(p.d||p.na))h++}));L.push(['Fotos',h+' de '+t])}catch(e){}}
  L.push(['Técnico',(tec&&tec.tecn)||PROF.nom||'—']);return L}
 async function preExport(w){
- const miss=(!job.m&&typeof missingList==='function')?missingList(w):[],warn=await serialWarn(),sg=PROF.firma||firmaF;
+ const miss=(!job.m&&typeof missingList==='function')?missingList(w):[],warn=(await serialWarn()).concat(imWarn(),dateWarn()),sg=PROF.firma||firmaF;
  let h='<b>Vista previa antes de exportar</b><div class="sx-list">'+pvSummary().map(r=>'<div><span class="m" style="display:inline">'+esc(r[0])+':</span> <b>'+esc(r[1])+'</b></div>').join('')+'</div>';
  if(miss.length)h+='<div class="mo-warn"><b>Pendiente (puedes exportar igual):</b><div class="sx-list">'+miss.map(x=>'<div>• '+esc(x)+'</div>').join('')+'</div></div>';
  if(warn.length)h+='<div class="mo-warn"><b>Revisa los seriales:</b><div class="sx-list">'+warn.map(x=>'<div>• '+esc(x)+'</div>').join('')+'</div></div>';
