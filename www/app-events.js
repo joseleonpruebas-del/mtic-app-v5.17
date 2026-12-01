@@ -70,11 +70,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-x]')
  else if(x==='scan')scan(v=>{sp(d.b,v);sv();const n=$('input[data-b="'+d.b+'"]');if(n)n.value=v});
  else if(x==='copy'){try{await navigator.clipboard.writeText(d.v);toast('Copiado');setTimeout(()=>toast(''),1200)}catch(er){alert(d.v)}}
  else if(x==='tk')tomar(d.ns,d.k);
- else if(x==='gal')galeria(d.ns,d.k,slotOf(d.ns,d.k).s.ask?1:undefined);
+ else if(x==='gal')galeria(d.ns,d.k,slotOf(d.ns,d.k).s.ask?(d.ns==='c'||d.ns==='o'?0:1):undefined);
  else if(x==='cap')galeria(d.ns,d.k,0);
  else if(x==='na'){const p={na:1};await idbPut('ph',photoKey(d.ns,d.k),p);PH[d.ns][d.k]=p;drawP()}
  else if(x==='rm'){await idbDel('ph',photoKey(d.ns,d.k));delete PH[d.ns][d.k];drawP()}
- else if(x==='gps'){try{const pos=await getPos();if(!pos)return alert('No se pudo obtener una ubicación GPS. Activa la ubicación del teléfono y vuelve a intentar.');fixv=pos;job.f.coordAuto=true;autoCoord(true);gpsLabel()}catch(er){gpsLabel(er.message||'No se pudo obtener la ubicación');alert('No se pudo obtener una ubicación GPS: '+(er.message||er))}}
+ else if(x==='gps'){try{const pos=await getPos();if(!pos)return alert('No se pudo obtener una ubicación GPS. Activa la ubicación del teléfono y vuelve a intentar.');fixv=pos;job.f.coordAuto=true;autoCoord(true);gpsLabel();siteLocAsk(pos)}catch(er){gpsLabel(er.message||'No se pudo obtener la ubicación');alert('No se pudo obtener una ubicación GPS: '+(er.message||er))}}
  else if(x==='exp')exportar(d.w);
  else if(x==='openib')await openJob(d.ib,JI[d.ib]&&JI[d.ib].mode||'p')
  else if(x==='openwork')await openJob(d.ib,JI[d.ib]&&(JI[d.ib].works||[]).find(w=>w.id===d.id)?.mode||'p',d.id)

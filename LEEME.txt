@@ -252,3 +252,10 @@ GPS en tiempo real (cambio de sitio / interiores):
   descarta ubicaciones con mas de 5 s, pide una ubicacion nueva al capturar (max. 2,5 s) y bloquea el boton si la ubicacion esta vieja.
 - Marca de agua en vivo sobre la camara (IB - sede, coordenadas, precision y hora, actualizada cada segundo).
 - App: al abrir un trabajo se reinicia la ultima ubicacion; con la camara nativa se consulta cada 4 s y la coordenada automatica se actualiza.
+
+=== v5.23 ===
+- Correctivo (7K y ODH): "Galeria" carga la foto SIN marca de agua y se elimino "Captura". "Tomar foto" sigue con marca. Parada de reloj no cambia.
+- Lectura de codigos: un solo boton (icono) con menu "Abrir camara" / "Subir imagen".
+- Buscador de sedes (7K y ODH) junto a las coordenadas: ficha con Maps, "Usar estas coordenadas" y contactos.
+- Boton GPS: pregunta si actualizar la ubicacion guardada de la sede en Sedes cercanas (la base original no se modifica).
+- Contactos de sede (max. 3) desde "Quien acompaña": boton guardar/actualizar, aviso al exportar, reemplazo si hay 3, selector para rellenar. Se muestran tambien en Sedes cercanas. Incluidos en respaldos.

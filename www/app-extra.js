@@ -25,10 +25,15 @@ function scanImage(cb){
   try{const t=await decodeImageFile(f);if(typeof toast==='function')toast('');cb(t)}catch(e){if(typeof toast==='function')toast('');alert('No se encontró un código en esa imagen. Prueba con una foto más cercana, nítida y bien iluminada.')}};
  inp.addEventListener('cancel',()=>inp.remove());inp.click()}
 // botón "Leer de imagen" junto a cada botón de escanear
-function addImgBtns(){document.querySelectorAll('button[data-x=scan],button[data-x=equip-scan],button[data-x=eqscan],button[data-x=qr],button[data-x=codes-scan],.home-card[data-x=codes]').forEach(b=>{
- if(b.classList.contains('home-card'))return; // la tarjeta abre la pantalla de códigos, que ya trae sus botones
- if(b.dataset.simg||(b.nextElementSibling&&b.nextElementSibling.dataset&&b.nextElementSibling.dataset.x==='simg'))return;b.dataset.simg='1';
- const n=document.createElement('button');n.dataset.x='simg';n.dataset.orig=b.dataset.x;if(b.dataset.b)n.dataset.b=b.dataset.b;n.textContent='🖼 Imagen';n.setAttribute('aria-label','Leer código desde una imagen');n.type='button';b.after(n)})}
+function addImgBtns(){document.querySelectorAll('button[data-x=scan],button[data-x=equip-scan],button[data-x=eqscan],button[data-x=qr],button[data-x=codes-scan]').forEach(b=>{
+ if(b.dataset.one)return;b.dataset.one='1';b.textContent='\u25A3';b.setAttribute('aria-label','Leer c\u00f3digo QR o de barras');b.style.minWidth='48px'});
+ document.querySelectorAll('button[data-x=simg]').forEach(n=>n.remove())}
+// el boton unico abre un menu: camara o imagen
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-one]');if(!b||window.__scanPass)return;e.stopImmediatePropagation();e.preventDefault();window.__scanBtn=b;
+ sheet('<b>Leer c\u00f3digo</b><div class="r" style="flex-direction:column;align-items:stretch"><button class="p" data-x="smcam">Abrir c\u00e1mara</button><button data-x="smimg">Subir imagen</button><button data-x="ovx">Cancelar</button></div>')},true);
+document.addEventListener('click',e=>{const m=e.target.closest&&e.target.closest('button[data-x=smcam],button[data-x=smimg]');if(!m)return;e.stopImmediatePropagation();e.preventDefault();
+ const o=document.getElementById('ov');if(o)o.remove();const b=window.__scanBtn;if(!b||!b.isConnected)return;
+ window.__scanPass=true;if(m.dataset.x==='smimg'){window.__scanImg=true;setTimeout(()=>{window.__scanImg=false},800)}b.click();window.__scanPass=false},true);
 new MutationObserver(()=>{clearTimeout(addImgBtns._t);addImgBtns._t=setTimeout(addImgBtns,30)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-x=simg]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();
  const o=b.previousElementSibling;if(!o)return;window.__scanImg=true;o.click();setTimeout(()=>{window.__scanImg=false},500)},true);

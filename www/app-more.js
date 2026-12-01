@@ -148,6 +148,7 @@ async function visitSync(){const V=VIS.get();let ch=false,seed=null;
   let best=null;for(const w of ws){const j=LS.g(workKey(ib,w.id));if(!j)continue;const n=numsOf((j.f||{}).coord);if(n.length>1&&Math.abs(n[0])<=90&&Math.abs(n[1])<=180){best={j,w,lat:n[0],lon:n[1],src:'visita'};break}if(!best)best={j,w}}
   if(!best)continue;const f=best.j.f||{};let lat=best.lat,lon=best.lon,src=best.src;
   if(lat==null){if(V[ib]&&V[ib].lat!=null){lat=V[ib].lat;lon=V[ib].lon;src=V[ib].src}else{seed=seed||await nearData();const s=seed.find(x=>x.ib===ib);if(s){lat=s.lat;lon=s.lon;src='base'}}}
+  const sl=(LS.g('mtic_siteloc')||{})[ib];if(sl){lat=sl.lat;lon=sl.lon;src='gps'}
   const rec={ib,sede:f.sede||best.w.sede||JI[ib].sede||(V[ib]&&V[ib].sede)||'',lat,lon,src,ts:ws[0].ts||Date.now(),fmt:MODO[ws[0].mode]||ws[0].mode};
   if(JSON.stringify(V[ib])!==JSON.stringify(rec)){V[ib]=rec;ch=true}}
  if(ch)VIS.set(V);return V}
@@ -175,7 +176,7 @@ async function nearRun(){const out=document.getElementById('near-out');out.inner
  const [la,lo]=pos.c,p=document.getElementById('near-p').value,n=+document.getElementById('near-n').value,D=await nearData();
  const L=D.filter(x=>p==='all'||x.p===p).map(x=>Object.assign({km:HAV(la,lo,x.lat,x.lon)},x)).sort((a,b)=>a.km-b.km).slice(0,n);
  const V=VIS.get();
- out.innerHTML=L.length?L.map(x=>'<div class="s" style="margin:6px 0;padding:10px"><b>'+x.km.toFixed(x.km<10?1:0)+' km</b> · IB '+esc(x.ib)+' · '+esc(x.sede||'sin nombre')+'<div class="m">'+(x.p==='x1'?'ODH':'7K')+' · '+esc(x.mpio||'')+(V[x.ib]?' · ya visitado':'')+'</div><div class="r"><button data-x="mapsll" data-lat="'+x.lat+'" data-lon="'+x.lon+'">📍 Maps</button><button data-x="nearreg" data-p="'+x.p+'" data-ib="'+esc(x.ib)+'">Registrar</button></div></div>').join(''):'<div class="m">No hay sitios con coordenadas en la base.</div>'}
+ out.innerHTML=L.length?L.map(x=>'<div class="s" style="margin:6px 0;padding:10px"><b>'+x.km.toFixed(x.km<10?1:0)+' km</b> · IB '+esc(x.ib)+' · '+esc(x.sede||'sin nombre')+'<div class="m">'+(x.p==='x1'?'ODH':'7K')+' · '+esc(x.mpio||'')+(V[x.ib]?' · ya visitado':'')+'</div>'+(typeof ctList==='function'?ctList(x.ib).map(c=>'<div class="m">👤 '+esc(c.n||c.d||'')+(c.cg?' · '+esc(c.cg):'')+' · '+ctLine({d:'',t1:c.t1,t2:c.t2,m:c.m})+'</div>').join(''):'')+'<div class="r"><button data-x="mapsll" data-lat="'+x.lat+'" data-lon="'+x.lon+'">📍 Maps</button><button data-x="nearreg" data-p="'+x.p+'" data-ib="'+esc(x.ib)+'">Registrar</button></div></div>').join(''):'<div class="m">No hay sitios con coordenadas en la base.</div>'}
 
 // ---------- Inicio: tarjetas nuevas y aviso de espacio
 {const _h=home;home=function(){_h();try{const g=document.querySelector('.home-grid'),sdb=g&&g.querySelector('[data-x=sdb]');
