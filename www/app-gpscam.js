@@ -8,7 +8,7 @@
   if(!(G&&SET.cam==='gps'))return _tomar(ns,k);
   const sede=job&&job.f&&(job.f.sede||job.f.sedee)||'';
   try{
-   const r=await G.capture({line1:'IB '+(job&&job.ib||'')+(sede?' - '+sede:''),maxEdge:photoMaxEdge(),quality:88,minAcc:30,gallery:SET.gpsGallery!==false});
+   const r=await G.capture({line1:wmId(sede),maxEdge:photoMaxEdge(),quality:88,minAcc:30,gallery:SET.gpsGallery!==false});
    if(!r||r.canceled)return;
    const ph={d:'data:image/jpeg;base64,'+r.data,w:r.w,h:r.h};
    PH[ns][k]=ph;

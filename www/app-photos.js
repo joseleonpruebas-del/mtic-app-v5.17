@@ -17,7 +17,7 @@ async function photoPos(){
 function watermarkLines(pos){
  const now=new Date(),date=[pad(now.getDate()),pad(now.getMonth()+1),now.getFullYear()].join('/')+' '+[pad(now.getHours()),pad(now.getMinutes()),pad(now.getSeconds())].join(':');
  const sede=job&&job.f&&(job.f.sede||job.f.sedee)||'',coords=pos&&pos.c?pos.c.map(v=>Number(v).toFixed(6)).join(', '):'GPS no disponible';
- return ['IB '+(job&&job.ib||'')+(sede?' - '+sede:''),coords,date]
+ return [wmId(sede),coords,date].filter(Boolean)
 }
 function card(x){const p=PH[x.ns][x.k],na=naOf(x),a=x.s.ask,at='data-ns="'+x.ns+'" data-k="'+x.k+'"',sapIndex=x.s.sap?F.C_SAP_CELLS.indexOf(x.s.sap):-1,sap=sapIndex>=0&&sapIndex<5?job.c.sr[(x.s.sh==='a'?'r':'i')+sapIndex]:'',sapItem=sap&&EQ.find(e=>String(e[0])===String(sap)),part=x.s.sh==='a'?'retirado':'instalado';
  return '<div class="ph"><b>'+esc(x.l)+'</b>'+(x.s.sap?'<div class="m">SAP automático desde el serial '+part+': '+esc(sap?(sap+' — '+(sapItem?sapItem[1]:'')):'selecciona el SAP en Seriales de equipos')+'</div>':'')+(p&&p.d?'<img src="'+p.d+'">':'<div class="e">'+(na?'N/A':'Sin foto')+'</div>')+

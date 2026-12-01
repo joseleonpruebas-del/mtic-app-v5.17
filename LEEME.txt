@@ -263,3 +263,9 @@ GPS en tiempo real (cambio de sitio / interiores):
 === v5.24 ===
 - El buscador de sedes salio de los formatos: ahora esta en la pantalla "Sedes" (antes "Sedes cercanas") de la pantalla principal.
 - La ficha de sede tiene Maps, contactos (max. 3) y "Registrar mantenimiento". Se quito "Usar estas coordenadas".
+
+=== v5.25 ===
+- Camara nativa: gira con el telefono (vertical/horizontal), zoom (pellizco y barra), tocar para enfocar, linterna y control de luz (exposicion).
+  Requiere el workflow actualizado (.github/workflows/apk.yml: CaptureGpsActivity en fullSensor).
+- Tomar fotos: selector de IB (busca por IB o sede, 7K y ODH; sugiere el del ultimo trabajo) para que la marca de agua salga completa; usa la camara nativa GPS.
+- Resolucion: el 100 % ahora es 1920 px (antes 1280); 75 % = 1440, 50 % = 960, 35 % = 672, 25 % = 480. Los porcentajes se conservan. Las fotos pesan cerca del doble.

@@ -1,6 +1,6 @@
 // ===== imágenes
 const im=f=>new Promise((ok,ko)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=ko;i.src=u});
-const photoMaxEdge=()=>Math.max(128,Math.round(1280*Math.max(10,Math.min(100,+SET.pct||100))/100));
+const photoMaxEdge=()=>Math.max(128,Math.round(1920*Math.max(10,Math.min(100,+SET.pct||100))/100));
 async function mark(file,lines,o={}){const i=await im(file),k=o.original?1:o.max?Math.min(1,o.max/Math.max(i.width,i.height)):(SET.pct>=100?1:SET.pct/100),w=Math.max(1,Math.round(i.width*k)),h=Math.max(1,Math.round(i.height*k)),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(i,0,0,w,h);
   if(lines){const fs=Math.max(12,Math.round(Math.max(w,h)/40));x.font='bold '+fs+'px sans-serif';x.textAlign='right';x.textBaseline='bottom';x.fillStyle='#fff';x.strokeStyle='rgba(0,0,0,.85)';x.lineWidth=fs/5;x.lineJoin='round';lines.forEach((t,j)=>{const y=h-fs/2-(lines.length-1-j)*fs*1.2;x.strokeText(t,w-fs/2,y);x.fillText(t,w-fs/2,y)})}
   return{d:o.png?c.toDataURL('image/png'):c.toDataURL('image/jpeg',o.original||SET.pct>=100?.95:(SET.q||85)/100),w,h}}

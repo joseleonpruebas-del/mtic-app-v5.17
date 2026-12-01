@@ -21,6 +21,16 @@ import android.os.Environment;
 import android.os.Looper;
 import android.provider.MediaStore;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.OrientationEventListener;
+import android.view.ScaleGestureDetector;
+import android.view.Surface;
+import android.widget.SeekBar;
+import androidx.camera.core.Camera;
+import androidx.camera.core.FocusMeteringAction;
+import androidx.camera.core.MeteringPoint;
+import androidx.camera.core.ZoomState;
+import androidx.camera.core.ExposureState;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -77,6 +87,15 @@ public class CaptureGpsActivity extends AppCompatActivity {
     private Button btnCapture;
     private Button btnLow;
     private TextView tvMark;
+    private Camera camera;
+    private Button btnTorch;
+    private SeekBar sbZoom;
+    private SeekBar sbExp;
+    private boolean torchOn = false;
+    private int expLower = 0;
+    private boolean syncing = false;
+    private ScaleGestureDetector scaleDetector;
+    private OrientationEventListener oel;
     private final android.os.Handler ticker = new android.os.Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
         @Override
@@ -150,15 +169,92 @@ public class CaptureGpsActivity extends AppCompatActivity {
         tvMark.setTypeface(Typeface.DEFAULT_BOLD);
         tvMark.setGravity(Gravity.RIGHT);
         tvMark.setShadowLayer(4f, 0f, 0f, Color.BLACK);
-        FrameLayout.LayoutParams lpMark = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-        lpMark.setMargins(dp(12), 0, dp(12), dp(170));
-        root.addView(tvMark, lpMark);
-
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.VERTICAL);
         bar.setGravity(Gravity.CENTER_HORIZONTAL);
         bar.setPadding(dp(16), dp(8), dp(16), dp(24));
+        bar.addView(tvMark, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Controles de la camara: linterna, zoom y luz (exposicion)
+        LinearLayout tools = new LinearLayout(this);
+        tools.setOrientation(LinearLayout.HORIZONTAL);
+        tools.setGravity(Gravity.CENTER_VERTICAL);
+        btnTorch = new Button(this);
+        btnTorch.setText("\uD83D\uDD26");
+        btnTorch.setVisibility(View.GONE);
+        btnTorch.setOnClickListener(v -> toggleTorch());
+        tools.addView(btnTorch, new LinearLayout.LayoutParams(dp(56), dp(44)));
+        TextView lz = new TextView(this);
+        lz.setText(" \uD83D\uDD0D ");
+        lz.setTextColor(Color.WHITE);
+        tools.addView(lz);
+        sbZoom = new SeekBar(this);
+        sbZoom.setMax(100);
+        sbZoom.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar sb, int p, boolean user) {
+                if (user && camera != null) camera.getCameraControl().setLinearZoom(p / 100f);
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar sb) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar sb) {
+            }
+        });
+        tools.addView(sbZoom, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView lx = new TextView(this);
+        lx.setText("  \u2600 ");
+        lx.setTextColor(Color.WHITE);
+        tools.addView(lx);
+        sbExp = new SeekBar(this);
+        sbExp.setVisibility(View.GONE);
+        lx.setVisibility(View.GONE);
+        sbExp.setTag(lx);
+        sbExp.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar sb, int p, boolean user) {
+                if (user && camera != null) camera.getCameraControl().setExposureCompensationIndex(expLower + p);
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar sb) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar sb) {
+            }
+        });
+        tools.addView(sbExp, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        bar.addView(tools, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Pellizcar para acercar o alejar; tocar para enfocar
+        scaleDetector = new ScaleGestureDetector(this, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            @Override
+            public boolean onScale(ScaleGestureDetector d) {
+                if (camera == null) return true;
+                ZoomState zs = camera.getCameraInfo().getZoomState().getValue();
+                if (zs == null) return true;
+                float r = Math.max(zs.getMinZoomRatio(), Math.min(zs.getMaxZoomRatio(), zs.getZoomRatio() * d.getScaleFactor()));
+                camera.getCameraControl().setZoomRatio(r);
+                return true;
+            }
+        });
+        previewView.setOnTouchListener((v, ev) -> {
+            scaleDetector.onTouchEvent(ev);
+            if (ev.getAction() == MotionEvent.ACTION_UP && !scaleDetector.isInProgress() && ev.getPointerCount() == 1 && camera != null) {
+                try {
+                    MeteringPoint pt = previewView.getMeteringPointFactory().createPoint(ev.getX(), ev.getY());
+                    camera.getCameraControl().startFocusAndMetering(new FocusMeteringAction.Builder(pt).build());
+                } catch (Exception ignore) {
+                }
+            }
+            return true;
+        });
 
         btnLow = new Button(this);
         btnLow.setText("Capturar con precisi\u00f3n baja");
@@ -229,10 +325,24 @@ public class CaptureGpsActivity extends AppCompatActivity {
     protected void onStart() {
         super.onStart();
         if (hasFineLocation()) startLocation();
+        if (oel == null) {
+            oel = new OrientationEventListener(this) {
+                @Override
+                public void onOrientationChanged(int deg) {
+                    if (deg == OrientationEventListener.ORIENTATION_UNKNOWN || imageCapture == null) return;
+                    int rot = (deg >= 315 || deg < 45) ? Surface.ROTATION_0
+                            : deg < 135 ? Surface.ROTATION_270
+                            : deg < 225 ? Surface.ROTATION_180 : Surface.ROTATION_90;
+                    imageCapture.setTargetRotation(rot);
+                }
+            };
+        }
+        if (oel.canDetectOrientation()) oel.enable();
     }
 
     @Override
     protected void onStop() {
+        if (oel != null) oel.disable();
         stopLocation();
         super.onStop();
     }
@@ -257,12 +367,42 @@ public class CaptureGpsActivity extends AppCompatActivity {
                         .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                         .build();
                 provider.unbindAll();
-                provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, imageCapture);
+                camera = provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, imageCapture);
+                setupControls();
             } catch (Exception e) {
                 cameraStarted = false;
                 Toast.makeText(this, "No se pudo iniciar la c\u00e1mara: " + e.getMessage(), Toast.LENGTH_LONG).show();
             }
         }, ContextCompat.getMainExecutor(this));
+    }
+
+    private void setupControls() {
+        if (camera == null) return;
+        try {
+            if (camera.getCameraInfo().hasFlashUnit()) btnTorch.setVisibility(View.VISIBLE);
+            camera.getCameraInfo().getZoomState().observe(this, zs -> {
+                syncing = true;
+                sbZoom.setProgress(Math.round(zs.getLinearZoom() * 100f));
+                syncing = false;
+            });
+            ExposureState es = camera.getCameraInfo().getExposureState();
+            if (es.isExposureCompensationSupported()) {
+                expLower = es.getExposureCompensationRange().getLower();
+                sbExp.setMax(es.getExposureCompensationRange().getUpper() - expLower);
+                sbExp.setProgress(es.getExposureCompensationIndex() - expLower);
+                sbExp.setVisibility(View.VISIBLE);
+                ((View) sbExp.getTag()).setVisibility(View.VISIBLE);
+            }
+        } catch (Exception ignore) {
+        }
+    }
+
+    private void toggleTorch() {
+        if (camera == null) return;
+        torchOn = !torchOn;
+        camera.getCameraControl().enableTorch(torchOn);
+        btnTorch.setAlpha(torchOn ? 1f : 0.6f);
+        btnTorch.setText(torchOn ? "\uD83D\uDD26\u2713" : "\uD83D\uDD26");
     }
 
     private void startLocation() {

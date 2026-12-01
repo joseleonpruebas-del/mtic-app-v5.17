@@ -68,3 +68,23 @@ function siteLocAsk(pos){try{if(!job||!pos||!pos.c)return;const ib=String(job.ib
 
 // -- buscador en la pantalla "Sedes"
 {const _n=nearScreen;nearScreen=async function(){await _n.apply(this,arguments);try{const h=document.querySelector('#app h1');if(h)h.textContent='Sedes';const s=document.querySelector('#app .s');if(s&&!document.querySelector('#app .sedesrch'))s.insertAdjacentHTML('beforebegin','<section class="s">'+sedeBox()+'</section>')}catch(e){}}}
+
+// -- IB para las fotos sueltas ("Tomar fotos")
+const TFIB={get:()=>LS.g('mtic_tfib')||null,set:o=>LS.s('mtic_tfib',o)};
+function wmId(sede){if(job)return 'IB '+(job.ib||'')+(sede?' - '+sede:'');const t=TFIB.get();return t&&t.ib?'IB '+t.ib+(t.sede?' - '+t.sede:''):''}
+function tfLast(){let best=null;for(const ib of Object.keys(JI))for(const w of (JI[ib].works||[]))if(!best||(w.ts||0)>best.ts)best={ib,ts:w.ts||0,sede:w.sede||JI[ib].sede||''};return best}
+function tfBox(){const t=TFIB.get();return '<section class="s" id="tf-box"><h2>IB de las fotos</h2><div class="m" id="tf-sel">'+(t&&t.ib?'Marca de agua: <b>IB '+esc(t.ib)+(t.sede?' - '+esc(t.sede):'')+'</b>':'Sin IB: la marca saldrá sin IB ni sede.')+'</div><label>Buscar sede o IB<input id="tf-q" placeholder="IB o nombre de la sede" autocomplete="off"></label><div id="tf-r"></div>'+(t&&t.ib?'<button data-x="tfclr">Quitar IB</button>':'')+'</section>'}
+{const _p=photosScreen;photosScreen=function(){_p.apply(this,arguments);try{if(!TFIB.get()&&!LS.g('mtic_tfib_off')){const l=tfLast();if(l)TFIB.set({ib:l.ib,sede:l.sede})}const h=document.querySelector('#app h1');if(h&&!document.getElementById('tf-box'))h.insertAdjacentHTML('afterend',tfBox())}catch(e){}}}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='tf-q'){clearTimeout(tfSearch._t);const v=e.target.value;tfSearch._t=setTimeout(()=>tfSearch(v),200)}});
+async function tfSearch(q){const box=document.getElementById('tf-r');if(!box)return;const t=sNorm(q).split(/\s+/).filter(Boolean);if(!t.length){box.innerHTML='';return}
+ const D=await sedeData(),R=D.filter(s=>{const h=sNorm(s.ib+' '+s.sede+' '+s.mpio);return t.every(x=>h.includes(x))}).slice(0,8);
+ box.innerHTML=R.length?R.map(s=>'<button class="activity-row" data-x="tfpick" data-ib="'+esc(s.ib)+'" data-sede="'+esc(s.sede||'')+'"><span><b>IB '+esc(s.ib)+' · '+esc(s.sede||'sin nombre')+'</b><small>'+(s.p==='x1'?'ODH':'7K')+' · '+esc(s.mpio||'')+'</small></span><strong>Elegir</strong></button>').join(''):'<div class="m">Sin resultados.</div>'}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-x=tfpick],[data-x=tfclr],[data-x=gallery-capture]');if(!b)return;const d=b.dataset;
+ if(d.x==='tfpick'){e.stopImmediatePropagation();TFIB.set({ib:d.ib,sede:d.sede});LS.s('mtic_tfib_off',false);photosScreen();return}
+ if(d.x==='tfclr'){e.stopImmediatePropagation();LS.s('mtic_tfib',null);LS.s('mtic_tfib_off',true);photosScreen();return}
+ // camara nativa con GPS tambien para las fotos sueltas
+ const G=PL('GpsCam');if(!(G&&SET.cam==='gps'))return;e.stopImmediatePropagation();
+ try{const t=TFIB.get(),r=await G.capture({line1:wmId(t&&t.sede||''),maxEdge:photoMaxEdge(),quality:88,minAcc:30,gallery:SET.gpsGallery!==false});if(!r||r.canceled)return;
+  await saveGalleryPhoto(new Blob([Uint8Array.from(atob(r.data),c=>c.charCodeAt(0))],{type:'image/jpeg'}),false);
+  if(currentScreen==='photos')photosScreen();else if(currentScreen==='gallery')await galleryScreen()}
+ catch(er){alert('No se pudo usar la cámara GPS: '+(er&&er.message||er))}},true);

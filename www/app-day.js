@@ -1,5 +1,5 @@
 // ===== v5.21: responsable de la IE recordado, resumen del día y versión visible
-const APP_VER='5.24';
+const APP_VER='5.25';
 // ---------- Responsable de la IE por IB (para todos los formatos)
 const RESP={get:()=>LS.g('mtic_resp')||{},set:o=>LS.s('mtic_resp',o)};
 const RKEYS=['resp','cedr','telr','mailr'];
