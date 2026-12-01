@@ -13,7 +13,7 @@ async function sedeData(){if(SEDC)return SEDC;const out=[];
 function sedeFull(s){const o=Object.assign({},s),u=SL.get()[s.ib];if(u){o.lat=u.lat;o.lon=u.lon;o.src='gps'}return o}
 // -- buscador junto a las coordenadas
 function sedeBox(){return '<div class="sedesrch" style="margin-top:10px"><label>Buscar sede (7K y ODH)<input id="sx-q" placeholder="IB, nombre de la sede o municipio" autocomplete="off"></label><div id="sx-r"></div></div>'}
-function injectSede(){document.querySelectorAll('button[data-x=gps],button[data-x=mgps]').forEach(b=>{const row=b.closest('.r')||b.parentElement;if(!row||row.parentElement.querySelector('.sedesrch'))return;row.insertAdjacentHTML('afterend',sedeBox())});
+function injectSede(){
  const n=document.querySelector('input[data-b="c/acn"]');if(n){const s=n.closest('.s');if(s&&!s.querySelector('.ctbar')){const L=job?ctList(job.ib):[];
   s.querySelector('h2').insertAdjacentHTML('afterend','<div class="ctbar r" style="margin-bottom:6px">'+(L.length?'<select id="ct-sel">'+L.map((c,i)=>'<option value="'+i+'">'+esc(c.n||c.d||'Contacto')+(c.cg?' · '+esc(c.cg):'')+'</option>').join('')+'</select><button data-x="ctfill">Rellenar con contacto</button>':'')+'<button data-x="ctsave">Guardar en contactos de sede</button></div>')}}}
 new MutationObserver(()=>{clearTimeout(injectSede._t);injectSede._t=setTimeout(()=>{try{injectSede()}catch(e){}},40)}).observe(document.body,{childList:true,subtree:true});
@@ -27,13 +27,10 @@ async function sedeFicha(ib,p){const D=await sedeData(),s0=D.find(x=>x.ib===Stri
  const o=document.getElementById('ov');if(o)o.remove();
  sheet('<b>IB '+esc(s.ib)+' · '+esc(s.sede||'sin nombre')+'</b><div class="m">'+(s.p==='x1'?'ODH':s.p?'7K':'')+(s.mpio?' · '+esc(s.mpio):'')+(s.dpto?' · '+esc(s.dpto):'')+'</div>'+
   '<div class="m">'+(s.lat!=null?'Coordenadas: '+s.lat.toFixed(6)+', '+s.lon.toFixed(6)+' ('+(s.src==='gps'?'actualizadas con tu GPS':'base de sitios')+')':'Sin coordenadas guardadas')+'</div>'+
-  '<div class="r">'+(s.lat!=null?'<button data-x="mapsll" data-lat="'+s.lat+'" data-lon="'+s.lon+'">📍 Abrir en Maps</button><button class="p" data-x="sedeuse" data-lat="'+s.lat+'" data-lon="'+s.lon+'">Usar estas coordenadas</button>':'')+'</div>'+
+  '<div class="r">'+(s.lat!=null?'<button data-x="mapsll" data-lat="'+s.lat+'" data-lon="'+s.lon+'">📍 Abrir en Maps</button>':'')+(s.p?'<button class="p" data-x="sedereg" data-p="'+s.p+'" data-ib="'+esc(s.ib)+'">Registrar mantenimiento</button>':'')+'</div>'+
   '<h3 style="margin:12px 0 4px">Contactos de la sede ('+L.length+'/3)</h3>'+ctRows(s.ib)+
   '<div class="r">'+(L.length<3?'<button data-x="ctedit" data-ib="'+esc(s.ib)+'" data-i="-1">Agregar contacto</button>':'')+'<button data-x="ovx">Cerrar</button></div>');
  window.__fichaIb=s.ib;window.__fichaP=s.p}
-function setJobCoords(lat,lon){if(!job)return;const v=[lat,lon].map(x=>(+x).toFixed(6));job.f.coord=v[0]+', '+v[1];job.f.coordAuto=false;job.f.cacc=0;
- if(typeof MCUR!=='undefined'&&MCUR&&MCUR.model&&job.m){const b=document.querySelector('button[data-x=mgps]');if(b){const R=MCUR.model.rows,lo=R.find(r=>r.r===+b.dataset.r),la=R.find(r=>/coordenadas geogr[aá]ficas tomadas en sitio/i.test(r.label)&&/latitud/i.test(r.label));[[lo,v[1]],[la,v[0]]].forEach(([row,x])=>{if(!row)return;job.m.a['r'+row.r]=x;const n=document.querySelector('[data-b="m/a/r'+row.r+'"]');if(n)n.value=x})}}
- const n=document.querySelector('input[data-b="f/coord"]');if(n)n.value=job.f.coord;sv();try{if(typeof mRecalc==='function'&&job.m)mRecalc()}catch(e){}}
 // -- contactos: editor, guardar/actualizar/reemplazar
 function ctEditor(ib,i){const c=i>=0?ctList(ib)[i]:{};const F=[['n','Nombres y apellidos'],['cg','Cargo'],['d','Cédula'],['t1','Teléfono 1'],['t2','Teléfono 2'],['m','Correo electrónico']];
  const o=document.getElementById('ov');if(o)o.remove();
@@ -49,9 +46,9 @@ async function ctSave(ib,c,quiet){ib=String(ib);const all=CT.get(),L=(all[ib]||[
  const i=await ctPick(ib,c);if(i<0)return null;L[i]=Object.assign({},c,{ts:Date.now()});all[ib]=L;CT.set(all);return 'reemplazado'}
 const ctFromJob=()=>{if(!job||!job.c)return null;const c={n:String(gp('c/acn')||'').trim(),cg:String(gp('c/acc')||'').trim(),d:String(gp('c/acd')||'').trim(),t1:String(gp('c/act1')||'').trim(),t2:String(gp('c/act2')||'').trim(),m:String(gp('c/acm')||'').trim()};return(c.n||c.d)?c:null};
 // -- clics
-document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-x=sedeopen],[data-x=sedeuse],[data-x=ctedit],[data-x=ctdel],[data-x=ctok],[data-x=ctback],[data-x=ctfill],[data-x=ctsave],[data-x=ctpick]');if(!b)return;e.stopImmediatePropagation();const d=b.dataset,x=d.x;
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-x=sedeopen],[data-x=sedereg],[data-x=ctedit],[data-x=ctdel],[data-x=ctok],[data-x=ctback],[data-x=ctfill],[data-x=ctsave],[data-x=ctpick]');if(!b)return;e.stopImmediatePropagation();const d=b.dataset,x=d.x;
  if(x==='sedeopen')return sedeFicha(d.ib,d.p);
- if(x==='sedeuse'){setJobCoords(d.lat,d.lon);const o=document.getElementById('ov');if(o)o.remove();gpsLabel('Coordenadas tomadas de la sede (no se sobrescriben con el GPS)');return}
+ if(x==='sedereg'){const o=document.getElementById('ov');if(o)o.remove();return d.p==='x1'?odhGate(d.ib):gate(d.ib)}
  if(x==='ctedit')return ctEditor(d.ib,+d.i);
  if(x==='ctback')return sedeFicha(d.ib,window.__fichaP);
  if(x==='ctdel'){const L=ctList(d.ib);if(!confirm('¿Borrar el contacto «'+(L[+d.i]&&(L[+d.i].n||L[+d.i].d)||'')+'» de la sede IB '+d.ib+'?'))return;const all=CT.get();L.splice(+d.i,1);all[d.ib]=L;CT.set(all);return sedeFicha(d.ib,window.__fichaP)}
@@ -68,3 +65,6 @@ function siteLocAsk(pos){try{if(!job||!pos||!pos.c)return;const ib=String(job.ib
  if(!confirm('¿Actualizar la ubicación guardada de la sede IB '+ib+' en Sedes cercanas?\nNueva: '+la.toFixed(6)+', '+lo.toFixed(6)))return;
  S[ib]={lat:la,lon:lo,ts:Date.now()};SL.set(S);const V=VIS.get();if(V[ib]){V[ib].lat=la;V[ib].lon=lo;V[ib].src='gps';VIS.set(V)}}catch(e){}}
 {const _n=nearData;nearData=async function(){const D=await _n(),S=SL.get();return D.map(x=>S[x.ib]?Object.assign({},x,{lat:S[x.ib].lat,lon:S[x.ib].lon}):x)}}
+
+// -- buscador en la pantalla "Sedes"
+{const _n=nearScreen;nearScreen=async function(){await _n.apply(this,arguments);try{const h=document.querySelector('#app h1');if(h)h.textContent='Sedes';const s=document.querySelector('#app .s');if(s&&!document.querySelector('#app .sedesrch'))s.insertAdjacentHTML('beforebegin','<section class="s">'+sedeBox()+'</section>')}catch(e){}}}

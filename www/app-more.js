@@ -170,7 +170,7 @@ visitSync().catch(()=>{});
 
 // ---------- Sedes cercanas (sin internet: usa la ubicación del teléfono y las coordenadas de la base)
 async function nearScreen(){currentScreen='near';
- $('#app').innerHTML=pageHeader()+'<h1>Sedes cercanas</h1><div class="s"><div class="m">Ordena los sitios por distancia a tu ubicación actual. Funciona sin internet (solo Maps necesita conexión).</div><label>Mostrar<select id="near-p"><option value="all">7K y ODH</option><option value="x2">Solo 7K</option><option value="x1">Solo ODH</option></select></label><label>Cantidad<select id="near-n"><option>15</option><option selected>30</option><option>60</option></select></label><button class="p" style="margin-top:8px" data-x="nearrun">Usar mi ubicación</button></div><div id="near-out"></div>'}
+ $('#app').innerHTML=pageHeader()+'<h1>Sedes</h1><div class="s"><div class="m">Ordena los sitios por distancia a tu ubicación actual. Funciona sin internet (solo Maps necesita conexión).</div><label>Mostrar<select id="near-p"><option value="all">7K y ODH</option><option value="x2">Solo 7K</option><option value="x1">Solo ODH</option></select></label><label>Cantidad<select id="near-n"><option>15</option><option selected>30</option><option>60</option></select></label><button class="p" style="margin-top:8px" data-x="nearrun">Usar mi ubicación</button></div><div id="near-out"></div>'}
 async function nearRun(){const out=document.getElementById('near-out');out.innerHTML='<div class="m">Obteniendo ubicación…</div>';
  let pos;try{pos=await getPos()}catch(e){}if(!pos||!pos.c){out.innerHTML='<div class="m">No se pudo obtener la ubicación. Activa el GPS del teléfono e inténtalo de nuevo.</div>';return}
  const [la,lo]=pos.c,p=document.getElementById('near-p').value,n=+document.getElementById('near-n').value,D=await nearData();
@@ -180,5 +180,5 @@ async function nearRun(){const out=document.getElementById('near-out');out.inner
 
 // ---------- Inicio: tarjetas nuevas y aviso de espacio
 {const _h=home;home=function(){_h();try{const g=document.querySelector('.home-grid'),sdb=g&&g.querySelector('[data-x=sdb]');
- if(sdb&&!g.querySelector('[data-x=pend]')){const p=pendWorks().length;sdb.insertAdjacentHTML('afterend','<button class="home-card" data-x="pend"><b>Pendientes y visitados</b><span>'+p+' sin exportar · ubicación de sitios</span></button><button class="home-card" data-x="near"><b>Sedes cercanas</b><span>Ordenadas por distancia a ti</span></button>')}}catch(e){}spaceBanner()}}
+ if(sdb&&!g.querySelector('[data-x=pend]')){const p=pendWorks().length;sdb.insertAdjacentHTML('afterend','<button class="home-card" data-x="pend"><b>Pendientes y visitados</b><span>'+p+' sin exportar · ubicación de sitios</span></button><button class="home-card" data-x="near"><b>Sedes</b><span>Buscar y ver las más cercanas</span></button>')}}catch(e){}spaceBanner()}}
 new MutationObserver(()=>{clearTimeout(moOpt._t);moOpt._t=setTimeout(()=>{try{moOpt()}catch(e){}},40)}).observe(document.body,{childList:true,subtree:true});

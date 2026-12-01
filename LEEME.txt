@@ -259,3 +259,7 @@ GPS en tiempo real (cambio de sitio / interiores):
 - Buscador de sedes (7K y ODH) junto a las coordenadas: ficha con Maps, "Usar estas coordenadas" y contactos.
 - Boton GPS: pregunta si actualizar la ubicacion guardada de la sede en Sedes cercanas (la base original no se modifica).
 - Contactos de sede (max. 3) desde "Quien acompaña": boton guardar/actualizar, aviso al exportar, reemplazo si hay 3, selector para rellenar. Se muestran tambien en Sedes cercanas. Incluidos en respaldos.
+
+=== v5.24 ===
+- El buscador de sedes salio de los formatos: ahora esta en la pantalla "Sedes" (antes "Sedes cercanas") de la pantalla principal.
+- La ficha de sede tiene Maps, contactos (max. 3) y "Registrar mantenimiento". Se quito "Usar estas coordenadas".
