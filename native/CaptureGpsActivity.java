@@ -142,42 +142,43 @@ public class CaptureGpsActivity extends AppCompatActivity {
         }
     }
 
+    private FrameLayout rootView;
+    private LinearLayout controls;
+    private LinearLayout tools;
+    private Button btnCancel;
+
     private void buildUi() {
-        FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.BLACK);
-        root.setFitsSystemWindows(true);
+        rootView = new FrameLayout(this);
+        rootView.setBackgroundColor(Color.BLACK);
+        rootView.setFitsSystemWindows(true);
+        FrameLayout root = rootView;
 
         previewView = new PreviewView(this);
+        previewView.setScaleType(PreviewView.ScaleType.FIT_CENTER);
         root.addView(previewView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         tvGps = new TextView(this);
         tvGps.setTextColor(Color.WHITE);
-        tvGps.setTextSize(13f);
-        tvGps.setBackgroundColor(Color.argb(160, 0, 0, 0));
-        int pad = dp(12);
-        tvGps.setPadding(pad, pad, pad, pad);
+        tvGps.setTextSize(10f);
+        tvGps.setGravity(Gravity.RIGHT);
+        tvGps.setBackgroundColor(Color.argb(120, 0, 0, 0));
+        tvGps.setPadding(dp(6), dp(3), dp(6), dp(3));
         tvGps.setText("Buscando se\u00f1al GPS...");
-        FrameLayout.LayoutParams lpTop = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
-        lpTop.setMargins(dp(12), dp(12), dp(12), 0);
-        root.addView(tvGps, lpTop);
+        root.addView(tvGps, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         tvMark = new TextView(this);
         tvMark.setTextColor(Color.WHITE);
-        tvMark.setTextSize(14f);
+        tvMark.setTextSize(13f);
         tvMark.setTypeface(Typeface.DEFAULT_BOLD);
         tvMark.setGravity(Gravity.RIGHT);
         tvMark.setShadowLayer(4f, 0f, 0f, Color.BLACK);
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.VERTICAL);
-        bar.setGravity(Gravity.CENTER_HORIZONTAL);
-        bar.setPadding(dp(16), dp(8), dp(16), dp(24));
-        bar.addView(tvMark, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(tvMark, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // Controles de la camara: linterna, zoom y luz (exposicion)
-        LinearLayout tools = new LinearLayout(this);
+        tools = new LinearLayout(this);
         tools.setOrientation(LinearLayout.HORIZONTAL);
         tools.setGravity(Gravity.CENTER_VERTICAL);
         btnTorch = new Button(this);
@@ -229,7 +230,8 @@ public class CaptureGpsActivity extends AppCompatActivity {
             }
         });
         tools.addView(sbExp, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        bar.addView(tools, new LinearLayout.LayoutParams(
+        tools.setBackgroundColor(Color.argb(90, 0, 0, 0));
+        root.addView(tools, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // Pellizcar para acercar o alejar; tocar para enfocar
@@ -256,39 +258,98 @@ public class CaptureGpsActivity extends AppCompatActivity {
             return true;
         });
 
-        btnLow = new Button(this);
-        btnLow.setText("Capturar con precisi\u00f3n baja");
-        btnLow.setVisibility(View.GONE);
-        btnLow.setOnClickListener(v -> capture());
-        bar.addView(btnLow, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // Controles: cancelar (peque\u00f1o), capturar (redondo) y captura con precisi\u00f3n actual
+        controls = new LinearLayout(this);
+        controls.setGravity(Gravity.CENTER);
 
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER);
-
-        Button btnCancel = new Button(this);
-        btnCancel.setText("Cancelar");
+        btnCancel = new Button(this);
+        btnCancel.setText("\u2715");
+        btnCancel.setTextColor(Color.WHITE);
+        btnCancel.setPadding(0, 0, 0, 0);
+        android.graphics.drawable.GradientDrawable gc = new android.graphics.drawable.GradientDrawable();
+        gc.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        gc.setColor(Color.argb(150, 60, 60, 60));
+        btnCancel.setBackground(gc);
         btnCancel.setOnClickListener(v -> {
             setResult(RESULT_CANCELED);
             finish();
         });
-        row.addView(btnCancel, new LinearLayout.LayoutParams(0, dp(56), 1f));
 
         btnCapture = new Button(this);
-        btnCapture.setText("Esperando GPS...");
+        btnCapture.setText("");
         btnCapture.setEnabled(false);
+        btnCapture.setAlpha(0.4f);
+        android.graphics.drawable.GradientDrawable gs = new android.graphics.drawable.GradientDrawable();
+        gs.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        gs.setColor(Color.WHITE);
+        gs.setStroke(dp(4), Color.argb(200, 120, 120, 120));
+        btnCapture.setBackground(gs);
         btnCapture.setOnClickListener(v -> capture());
-        LinearLayout.LayoutParams lpCap = new LinearLayout.LayoutParams(0, dp(56), 2f);
-        lpCap.setMargins(dp(12), 0, 0, 0);
-        row.addView(btnCapture, lpCap);
 
-        bar.addView(row, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        btnLow = new Button(this);
+        btnLow.setText("Usar precisi\u00f3n actual");
+        btnLow.setTextSize(10f);
+        btnLow.setAllCaps(false);
+        btnLow.setVisibility(View.GONE);
+        btnLow.setOnClickListener(v -> capture());
 
-        root.addView(bar, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        root.addView(controls, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        applyLayout();
         setContentView(root);
+    }
+
+    /** Vertical: controles abajo. Horizontal: columna de controles a la derecha, como la camara de Android. */
+    private void applyLayout() {
+        if (rootView == null) return;
+        boolean land = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        int col = dp(100);
+        FrameLayout.LayoutParams c, t, m, g;
+        if (land) {
+            controls.setOrientation(LinearLayout.VERTICAL);
+            // en vertical de pantalla: cancelar arriba, captura al centro, bajo
+            c = new FrameLayout.LayoutParams(col, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END);
+            t = new FrameLayout.LayoutParams(dp(300), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
+            t.setMargins(dp(12), 0, 0, dp(8));
+            m = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
+            m.setMargins(0, 0, col + dp(8), dp(8));
+            g = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+            g.setMargins(0, dp(6), col + dp(8), 0);
+        } else {
+            controls.setOrientation(LinearLayout.HORIZONTAL);
+            c = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+            c.setMargins(0, 0, 0, dp(16));
+            t = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+            t.setMargins(dp(8), 0, dp(8), dp(104));
+            m = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
+            m.setMargins(0, 0, dp(12), dp(160));
+            g = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+            g.setMargins(0, dp(6), dp(8), 0);
+        }
+        controls.removeAllViews();
+        LinearLayout.LayoutParams lpc = new LinearLayout.LayoutParams(dp(66), dp(66));
+        lpc.setMargins(dp(16), dp(8), dp(16), dp(8));
+        LinearLayout.LayoutParams lpx = new LinearLayout.LayoutParams(dp(40), dp(40));
+        LinearLayout.LayoutParams lpl = new LinearLayout.LayoutParams(dp(84), dp(40));
+        if (land) {
+            controls.addView(btnLow, lpl);
+            controls.addView(btnCapture, lpc);
+            controls.addView(btnCancel, lpx);
+        } else {
+            controls.addView(btnCancel, lpx);
+            controls.addView(btnCapture, lpc);
+            controls.addView(btnLow, lpl);
+        }
+        controls.setLayoutParams(c);
+        tools.setLayoutParams(t);
+        tvMark.setLayoutParams(m);
+        tvGps.setLayoutParams(g);
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applyLayout();
     }
 
     private int dp(int v) {
@@ -361,9 +422,10 @@ public class CaptureGpsActivity extends AppCompatActivity {
         future.addListener(() -> {
             try {
                 ProcessCameraProvider provider = future.get();
-                Preview preview = new Preview.Builder().build();
+                Preview preview = new Preview.Builder().setTargetAspectRatio(androidx.camera.core.AspectRatio.RATIO_4_3).build();
                 preview.setSurfaceProvider(previewView.getSurfaceProvider());
                 imageCapture = new ImageCapture.Builder()
+                        .setTargetAspectRatio(androidx.camera.core.AspectRatio.RATIO_4_3)
                         .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                         .build();
                 provider.unbindAll();
@@ -514,7 +576,7 @@ public class CaptureGpsActivity extends AppCompatActivity {
         }
         if (!busy && btnCapture != null) {
             btnCapture.setEnabled(good);
-            btnCapture.setText(!ok ? "Esperando GPS..." : good ? "Capturar" : "Esperando precisi\u00f3n \u00b1" + Math.round(minAcc) + " m");
+            btnCapture.setAlpha(good ? 1f : 0.4f);
             btnLow.setVisibility(ok && !good ? View.VISIBLE : View.GONE);
         }
     }
@@ -523,7 +585,7 @@ public class CaptureGpsActivity extends AppCompatActivity {
         busy = b;
         btnCapture.setEnabled(!b && fresh() && last.getAccuracy() <= minAcc);
         btnLow.setEnabled(!b);
-        if (b) btnCapture.setText("Procesando...");
+        btnCapture.setAlpha(b ? 0.4f : 1f);
     }
 
     private void capture() {

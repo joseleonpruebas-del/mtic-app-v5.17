@@ -269,3 +269,10 @@ GPS en tiempo real (cambio de sitio / interiores):
   Requiere el workflow actualizado (.github/workflows/apk.yml: CaptureGpsActivity en fullSensor).
 - Tomar fotos: selector de IB (busca por IB o sede, 7K y ODH; sugiere el del ultimo trabajo) para que la marca de agua salga completa; usa la camara nativa GPS.
 - Resolucion: el 100 % ahora es 1920 px (antes 1280); 75 % = 1440, 50 % = 960, 35 % = 672, 25 % = 480. Los porcentajes se conservan. Las fotos pesan cerca del doble.
+
+=== v5.26 ===
+- Galeria: tocar una foto la abre a pantalla completa (zoom con pellizco, anterior/siguiente, compartir). Boton "Seleccionar" para elegir varias,
+  compartir con el menu de Android o borrar (van a la papelera).
+- Camara nativa: vista previa a tamaño real 4:3 (sin recorte/zoom falso). En horizontal: columna de controles a la derecha (captura redondo pequeño y X de cancelar);
+  zoom/linterna/luz abajo a la izquierda; marca de agua en vivo abajo a la derecha; coordenadas y precision pequeñas arriba a la derecha.
+- Exportar: las fotos ya optimizadas al guardarlas se reutilizan tal cual en el Excel (sin decodificar ni recomprimir).

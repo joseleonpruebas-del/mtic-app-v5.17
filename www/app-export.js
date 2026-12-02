@@ -1,5 +1,10 @@
 // ===== exportación
 async function excelPhoto(p){
+ // ruta rapida: la foto ya fue reducida y comprimida al guardarla; se reutilizan sus bytes sin decodificar ni recomprimir
+ if(p&&typeof p.d==='string'&&p.d.startsWith('data:image/jpeg;base64,')&&p.w&&p.h&&Math.max(p.w,p.h)<=photoMaxEdge()+2&&p.d.length*0.75<1.2*1024*1024){
+  const bytes=new Uint8Array(await (await fetch(p.d)).arrayBuffer());
+  return{bytes,w:p.w,h:p.h,ext:'jpeg'}
+ }
  const image=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(new Error('No se pudo preparar una foto para el Excel'));i.src=p.d});
  const scale=Math.min(1,photoMaxEdge()/Math.max(image.naturalWidth,image.naturalHeight)),w=Math.max(1,Math.round(image.naturalWidth*scale)),h=Math.max(1,Math.round(image.naturalHeight*scale)),canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('No se pudo preparar una foto para el Excel');ctx.drawImage(image,0,0,w,h);
@@ -15,7 +20,7 @@ async function exportar(which){const m=$('#msg'),f=job.f,pc=job.mode==='pc',type
  if((warn.length||sf)&&!confirm('Falta: '+[warn.join(', '),sf?sf+' fotos del preventivo':''].filter(Boolean).join(' y ')+'. ¿Continuar?'))return;
  m.textContent='Generando Excel...';
  try{const out=[],fm=signature();let photoIndex=0,photoTotal=types.reduce((n,t)=>n+(t==='p'?F.P_SLOTS.filter((s,i)=>PH.p[i]&&PH.p[i].d).length:t==='c'?F.C_SLOTS.filter(s=>{const p=PH.c[s.k]||(pc&&MAP[s.k]!==undefined?PH.p[MAP[s.k]]:null);return p&&p.d}).length:F.R_SLOTS.filter(s=>PH.r[s.k]&&PH.r[s.k].d).length),0);
-  const image=async p=>{if(!p||!p.d)return null;photoIndex++;m.textContent='Optimizando foto '+photoIndex+' de '+photoTotal+' para el Excel...';const result=await excelPhoto(p);await new Promise(requestAnimationFrame);return result};
+  const image=async p=>{if(!p||!p.d)return null;photoIndex++;m.textContent='Optimizando foto '+photoIndex+' de '+photoTotal+' para el Excel...';const result=await excelPhoto(p);if(photoIndex%6===0)await new Promise(requestAnimationFrame);return result};
   for(const t of types){let spec,fn,tpl;
    if(t==='p'){const ph={};for(let i=0;i<F.P_SLOTS.length;i++){const p=PH.p[i];if(p&&p.d)ph[i]=await image(p);else if(p&&p.na)ph[i]={na:1}}
     spec=F.prevSpec(Object.assign({},f,{hall:job.p.hall}),job.p.a,job.p.s,Object.assign({},tec,{imc:pc?F.im(f.imc):job.p.imc}),ph,fm,naImg(),f.place);fn=F.prevFile(f);tpl=TPL.prev}
